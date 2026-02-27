@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNA Data Storage - Accurate Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: #020d1a;
+  font-family: 'Exo 2', sans-serif;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+
+canvas#bg { position:fixed; inset:0; z-index:0; }
+
+/* SCENES */
+.scene {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 10; opacity: 0; pointer-events: none;
+  transition: opacity 0.7s ease; padding: 30px;
+}
+.scene.active { opacity:1; pointer-events:all; }
+
+/* COMMON */
+.tag {
+  display: inline-block;
+  background: rgba(0,255,180,0.1);
+  border: 1px solid rgba(0,255,180,0.35);
+  color: #00ffb4; font-family: 'Orbitron', monospace;
+  font-size: 10px; letter-spacing: 3px;
+  padding: 5px 18px; border-radius: 20px; margin-bottom: 14px;
+}
+.step-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 46px; font-weight: 900; color: #fff;
+  margin-bottom: 6px;
+  text-shadow: 0 0 30px rgba(0,255,180,0.4);
+}
+.step-desc {
+  font-size: 16px; color: rgba(255,255,255,0.5);
+  margin-bottom: 30px; letter-spacing: 1px;
+}
+.note-box { display: none; }
+
+/* ===================== INTRO ===================== */
+#intro .main-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 50px; font-weight: 900; color: #fff;
+  text-align: center; line-height: 1.25;
+  text-shadow: 0 0 50px rgba(0,255,180,0.5);
+  animation: titleGlow 2.5s ease-in-out infinite;
+}
+#intro .main-title span { color: #00ffb4; }
+@keyframes titleGlow {
+  0%,100% { text-shadow: 0 0 40px rgba(0,255,180,0.4); }
+  50% { text-shadow: 0 0 80px rgba(0,255,180,0.9), 0 0 120px rgba(0,255,180,0.3); }
+}
+.pipeline-flow {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 40px; flex-wrap: wrap; justify-content: center;
+}
+.pf-step {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.pf-circle {
+  width: 68px; height: 68px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; border: 2px solid;
+  animation: circleGlow 2s ease-in-out infinite;
+}
+.pf-label { font-family:'Orbitron',monospace; font-size:9px; letter-spacing:1px; }
+.pf-arrow { font-size:22px; color:rgba(255,255,255,0.25); padding-bottom:22px; }
+
+@keyframes circleGlow {
+  0%,100% { box-shadow: none; }
+  50% { box-shadow: 0 0 20px currentColor; }
+}
+
+/* ===================== ENCODE ===================== */
+.encode-wrapper {
+  display: flex; align-items: center; gap: 30px;
+  justify-content: center;
+}
+.binary-file {
+  background: rgba(0,255,180,0.05);
+  border: 1px solid rgba(0,255,180,0.2);
+  border-radius: 12px; padding: 20px;
+  text-align: center;
+}
+.binary-file .file-icon { font-size: 36px; margin-bottom: 8px; }
+.binary-file .file-name {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; color: rgba(255,255,255,0.4); margin-bottom: 12px;
+}
+.binary-grid {
+  display: grid; grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+}
+.b-cell {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px; color: #00ffb4;
+  text-shadow: 0 0 6px #00ffb4;
+  text-align: center; padding: 2px;
+  animation: blink 1.5s ease-in-out infinite;
+}
+.b-cell:nth-child(even) { color: rgba(0,255,180,0.4); animation-delay: 0.4s; }
+@keyframes blink {
+  0%,100% { opacity:1; } 50% { opacity:0.4; }
+}
+
+.mapping-table {
+  background: rgba(10,20,40,0.8);
+  border: 1px solid rgba(0,255,180,0.2);
+  border-radius: 12px; overflow: hidden;
+}
+.mapping-table table { border-collapse: collapse; }
+.mapping-table th {
+  font-family: 'Orbitron', monospace; font-size: 10px;
+  letter-spacing: 2px; padding: 10px 20px;
+  background: rgba(0,255,180,0.08); color: rgba(255,255,255,0.5);
+  border-bottom: 1px solid rgba(0,255,180,0.2);
+  text-align: center;
+}
+.mapping-table td {
+  padding: 10px 24px; text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 15px;
+}
+.binary-val {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 18px; font-weight: 700; letter-spacing: 4px;
+}
+.arrow-cell { color: rgba(255,255,255,0.3); font-size: 18px; }
+.nuc-val {
+  font-family: 'Orbitron', monospace;
+  font-size: 22px; font-weight: 900;
+}
+.row-A td { background: rgba(0,255,180,0.04); }
+.row-T td { background: rgba(0,212,255,0.04); }
+.row-G td { background: rgba(255,107,157,0.04); }
+.row-C td { background: rgba(255,215,0,0.04); }
+.nuc-A { color: #00ffb4; text-shadow: 0 0 10px #00ffb4; }
+.nuc-T { color: #00d4ff; text-shadow: 0 0 10px #00d4ff; }
+.nuc-G { color: #ff6b9d; text-shadow: 0 0 10px #ff6b9d; }
+.nuc-C { color: #ffd700; text-shadow: 0 0 10px #ffd700; }
+
+.encoded-output {
+  background: rgba(0,10,20,0.8);
+  border: 1px solid rgba(0,255,180,0.2);
+  border-radius: 12px; padding: 16px 20px;
+  max-width: 200px;
+}
+.encoded-output .out-label {
+  font-family: 'Orbitron', monospace; font-size: 10px;
+  letter-spacing: 2px; color: rgba(255,255,255,0.4); margin-bottom: 10px;
+}
+.dna-sequence {
+  display: flex; flex-wrap: wrap; gap: 4px;
+}
+.seq-nuc {
+  font-family: 'Orbitron', monospace; font-size: 16px; font-weight: 700;
+  padding: 4px 8px; border-radius: 4px;
+  animation: seqPop 2s ease-in-out infinite;
+}
+.seq-nuc:nth-child(odd) { animation-delay: 0.3s; }
+@keyframes seqPop {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* ===================== SYNTHESIZE ===================== */
+.synth-wrapper {
+  display: flex; align-items: center; gap: 24px; justify-content: center;
+}
+.synth-input {
+  display: flex; flex-direction: column; gap: 6px; align-items: center;
+}
+.synth-nuc-block {
+  display: flex; gap: 6px;
+}
+.snb {
+  font-family: 'Orbitron', monospace; font-size: 14px; font-weight: 700;
+  padding: 8px 12px; border-radius: 6px; border: 1px solid;
+  animation: snbFloat 2s ease-in-out infinite;
+}
+.snb:nth-child(2) { animation-delay: 0.3s; }
+.snb:nth-child(3) { animation-delay: 0.6s; }
+.snb:nth-child(4) { animation-delay: 0.9s; }
+@keyframes snbFloat { 0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);} }
+
+.synth-machine {
+  width: 140px; height: 140px;
+  border: 2px solid rgba(0,212,255,0.4);
+  border-radius: 16px;
+  background: rgba(0,30,60,0.6);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px;
+  position: relative; overflow: hidden;
+}
+.synth-machine::before {
+  content: '';
+  position: absolute; top: -5px; left: 0;
+  width: 100%; height: 3px;
+  background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+  animation: synthScan 1.5s linear infinite;
+}
+@keyframes synthScan { 0%{top:-5px;} 100%{top:105%;} }
+
+.helix-build {
+  width: 100px; height: 160px;
+}
+
+/* ===================== STORE ===================== */
+.store-wrapper {
+  display: flex; align-items: center; gap: 30px; justify-content: center;
+}
+.store-vial-area {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.vial-body {
+  width: 56px; height: 120px;
+  border: 2px solid rgba(0,255,180,0.5);
+  border-radius: 4px 4px 28px 28px;
+  background: rgba(0,255,180,0.03);
+  position: relative; overflow: hidden;
+}
+.vial-liquid {
+  position: absolute; bottom: 0; left: 0;
+  width: 100%; height: 65%;
+  background: linear-gradient(180deg, rgba(0,255,180,0.1), rgba(0,255,180,0.35));
+  animation: liquidGlow 2s ease-in-out infinite;
+}
+@keyframes liquidGlow { 0%,100%{opacity:0.6;} 50%{opacity:1;} }
+.vial-cap {
+  width: 64px; height: 14px;
+  background: rgba(0,255,180,0.3);
+  border-radius: 4px; margin-top: -2px;
+  border: 1px solid rgba(0,255,180,0.5);
+}
+.vial-dna-strands {
+  position: absolute; top: 10px; left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; color: rgba(0,255,180,0.6); text-align: center;
+  line-height: 1.6;
+}
+
+.storage-stats {
+  display: flex; flex-direction: column; gap: 10px;
+}
+.stat-card {
+  background: rgba(10,20,40,0.8);
+  border: 1px solid; border-radius: 10px;
+  padding: 12px 18px; min-width: 160px;
+}
+.stat-card .s-label {
+  font-size: 10px; letter-spacing: 2px;
+  color: rgba(255,255,255,0.4); margin-bottom: 4px;
+  font-family: 'Orbitron', monospace;
+}
+.stat-card .s-value {
+  font-family: 'Orbitron', monospace;
+  font-size: 22px; font-weight: 900;
+}
+
+.conditions-box {
+  background: rgba(10,20,40,0.8);
+  border: 1px solid rgba(42,92,170,0.4);
+  border-radius: 12px; padding: 16px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cond-row {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: rgba(255,255,255,0.6);
+}
+.cond-icon { font-size: 18px; }
+
+/* ===================== RETRIEVE ===================== */
+.retrieve-wrapper {
+  display: flex; align-items: center; gap: 20px; justify-content: center;
+}
+.step-box {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; text-align: center;
+}
+.step-box .sb-icon {
+  width: 80px; height: 80px; border-radius: 14px;
+  border: 2px solid; display: flex; align-items: center;
+  justify-content: center; font-size: 34px;
+  background: rgba(255,215,0,0.05);
+  animation: stepBoxGlow 2s ease-in-out infinite;
+}
+@keyframes stepBoxGlow {
+  0%,100% { box-shadow: none; }
+  50% { box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+}
+.step-box .sb-label {
+  font-family: 'Orbitron', monospace; font-size: 10px;
+  letter-spacing: 1px; color: rgba(255,255,255,0.5);
+}
+.seq-output {
+  background: rgba(0,10,30,0.8);
+  border: 1px solid rgba(0,212,255,0.3);
+  border-radius: 10px; padding: 14px; min-width: 140px;
+  position: relative; overflow: hidden;
+}
+.seq-output::after {
+  content: '';
+  position: absolute; top: 0; left: -100%;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+  animation: seqScan 2s linear infinite;
+}
+@keyframes seqScan { 0%{left:-100%;top:0;} 100%{left:100%;top:100%;} }
+.seq-line {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px; letter-spacing: 3px; margin-bottom: 5px;
+  animation: seqFade 1.5s ease-in-out infinite;
+}
+@keyframes seqFade { 0%,100%{opacity:0.5;} 50%{opacity:1;} }
+
+/* ===================== DECODE ===================== */
+.decode-wrapper {
+  display: flex; align-items: center; gap: 20px; justify-content: center;
+}
+.decode-table {
+  background: rgba(10,20,40,0.8);
+  border: 1px solid rgba(180,100,255,0.3);
+  border-radius: 12px; overflow: hidden;
+}
+.decode-table table { border-collapse: collapse; }
+.decode-table th {
+  font-family: 'Orbitron', monospace; font-size: 10px;
+  letter-spacing: 2px; padding: 10px 20px;
+  background: rgba(180,100,255,0.08); color: rgba(255,255,255,0.5);
+  border-bottom: 1px solid rgba(180,100,255,0.2);
+  text-align: center;
+}
+.decode-table td {
+  padding: 9px 22px; text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 14px;
+}
+
+.file-output {
+  display: flex; flex-direction: column; gap: 10px; align-items: center;
+}
+.file-card {
+  background: rgba(10,20,40,0.8);
+  border: 1px solid rgba(180,100,255,0.3);
+  border-radius: 10px; padding: 12px 20px;
+  display: flex; align-items: center; gap: 10px;
+  animation: fileCardGlow 2s ease-in-out infinite;
+  min-width: 160px;
+}
+@keyframes fileCardGlow {
+  0%,100%{box-shadow:none;}
+  50%{box-shadow:0 0 15px rgba(180,100,255,0.3);}
+}
+.file-card .fc-icon { font-size: 24px; }
+.file-card .fc-info { font-size: 12px; }
+.file-card .fc-name { color: rgba(255,255,255,0.8); font-weight: 600; }
+.file-card .fc-status { color: #00ffb4; font-size: 10px; margin-top: 2px; }
+
+/* ===================== OUTRO ===================== */
+.outro-pipeline {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 40px; justify-content: center; flex-wrap: wrap;
+}
+.op-step {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.op-circle {
+  width: 72px; height: 72px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; border: 2px solid;
+  animation: opGlow 2s ease-in-out infinite;
+}
+.op-label { font-family:'Orbitron',monospace; font-size:9px; letter-spacing:1px; }
+.op-arrow { font-size:20px; color:rgba(255,255,255,0.2); padding-bottom:24px; }
+@keyframes opGlow { 0%,100%{box-shadow:none;} 50%{box-shadow:0 0 25px currentColor;} }
+
+.final-tagline {
+  font-family: 'Orbitron', monospace;
+  font-size: 44px; font-weight: 900; color: #00ffb4;
+  text-align: center; line-height: 1.3;
+  text-shadow: 0 0 50px rgba(0,255,180,0.7);
+  animation: finalGlow 1.8s ease-in-out infinite;
+}
+@keyframes finalGlow {
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.02);}
+}
+
+/* NAV */
+.progress-bar {
+  position: fixed; bottom: 0; left: 0;
+  height: 4px; background: linear-gradient(90deg,#00ffb4,#00d4ff);
+  transition: width 0.5s ease; z-index:100;
+  box-shadow: 0 0 10px #00ffb4;
+}
+.nav-dots {
+  position: fixed; bottom: 18px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 8px; z-index: 100;
+}
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(0,255,180,0.3);
+  cursor: pointer; transition: all 0.3s;
+}
+.dot.active { background: #00ffb4; box-shadow: 0 0 8px #00ffb4; }
+
+.nav-btn {
+  position: fixed; bottom: 45px;
+  background: rgba(0,255,180,0.08);
+  border: 2px solid rgba(0,255,180,0.4);
+  color: #00ffb4; font-family: 'Orbitron', monospace;
+  font-size: 12px; letter-spacing: 2px;
+  padding: 12px 24px; border-radius: 40px;
+  cursor: pointer; z-index: 100;
+  transition: all 0.3s;
+}
+.nav-btn:hover { background: rgba(0,255,180,0.18); box-shadow: 0 0 18px rgba(0,255,180,0.4); }
+#prevBtn { left: 40px; }
+#nextBtn { right: 40px; }
+
+.step-num-bg {
+  position: absolute; top: 15px; right: 30px;
+  font-family: 'Orbitron', monospace; font-size: 90px; font-weight: 900;
+  color: rgba(0,255,180,0.04); line-height: 1; pointer-events: none;
+}
+
+/* ===== ENTRANCE ANIMATIONS ===== */
+@keyframes slideUp {
+  from { transform: translateY(50px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes slideRight {
+  from { transform: translateX(-60px); opacity: 0; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+@keyframes slideLeft {
+  from { transform: translateX(60px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes fadeDown {
+  from { transform: translateY(-25px); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+@keyframes zoomIn {
+  from { transform: scale(0.55); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+@keyframes popIn {
+  0%   { transform: scale(0.3);  opacity: 0; }
+  70%  { transform: scale(1.07); opacity: 1; }
+  100% { transform: scale(1);    opacity: 1; }
+}
+@keyframes glowFlash {
+  from { opacity: 0; filter: brightness(4); }
+  to   { opacity: 1; filter: brightness(1); }
+}
+
+/* All scenes — tag, title, desc */
+.scene.active .tag        { animation: fadeDown  0.5s 0.05s ease both; }
+.scene.active .step-title { animation: slideUp   0.55s 0.15s ease both; }
+.scene.active .step-desc  { animation: slideUp   0.55s 0.25s ease both; }
+.scene.active .step-num-bg{ animation: glowFlash 0.9s ease both; }
+
+/* INTRO */
+.scene.active .main-title    { animation: slideUp 0.7s 0.1s ease both; }
+.scene.active .pipeline-flow { animation: slideUp 0.6s 0.35s ease both; }
+.scene.active .pf-step:nth-child(1) { animation: popIn 0.5s 0.5s ease both; }
+.scene.active .pf-step:nth-child(3) { animation: popIn 0.5s 0.7s ease both; }
+.scene.active .pf-step:nth-child(5) { animation: popIn 0.5s 0.9s ease both; }
+.scene.active .pf-step:nth-child(7) { animation: popIn 0.5s 1.1s ease both; }
+.scene.active .pf-step:nth-child(9) { animation: popIn 0.5s 1.3s ease both; }
+
+/* ENCODE */
+.scene.active .binary-file    { animation: slideRight 0.6s 0.3s ease both; }
+.scene.active .mapping-table  { animation: zoomIn     0.65s 0.5s ease both; }
+.scene.active .encoded-output { animation: slideLeft  0.6s 0.7s ease both; }
+
+/* SYNTHESIZE */
+.scene.active .synth-input   { animation: slideRight 0.6s 0.3s ease both; }
+.scene.active .synth-machine { animation: zoomIn     0.65s 0.5s ease both; }
+
+/* STORE */
+.scene.active .store-vial-area { animation: popIn    0.7s 0.3s ease both; }
+.scene.active .conditions-box  { animation: slideUp  0.6s 0.5s ease both; }
+.scene.active .storage-stats   { animation: slideLeft 0.6s 0.65s ease both; }
+.scene.active .stat-card:nth-child(1) { animation: slideLeft 0.5s 0.65s ease both; }
+.scene.active .stat-card:nth-child(2) { animation: slideLeft 0.5s 0.8s ease both; }
+.scene.active .stat-card:nth-child(3) { animation: slideLeft 0.5s 0.95s ease both; }
+
+/* RETRIEVE */
+.scene.active .step-box:nth-child(1) { animation: popIn 0.5s 0.25s ease both; }
+.scene.active .step-box:nth-child(3) { animation: popIn 0.5s 0.45s ease both; }
+.scene.active .step-box:nth-child(5) { animation: popIn 0.5s 0.65s ease both; }
+.scene.active .seq-output            { animation: slideLeft 0.6s 0.85s ease both; }
+
+/* DECODE */
+.scene.active .decode-table           { animation: zoomIn   0.65s 0.3s ease both; }
+.scene.active .file-card:nth-child(1) { animation: slideLeft 0.5s 0.5s ease both; }
+.scene.active .file-card:nth-child(2) { animation: slideLeft 0.5s 0.65s ease both; }
+.scene.active .file-card:nth-child(3) { animation: slideLeft 0.5s 0.8s ease both; }
+
+/* OUTRO */
+.scene.active .op-step:nth-child(1)  { animation: popIn 0.5s 0.2s  ease both; }
+.scene.active .op-step:nth-child(3)  { animation: popIn 0.5s 0.4s  ease both; }
+.scene.active .op-step:nth-child(5)  { animation: popIn 0.5s 0.6s  ease both; }
+.scene.active .op-step:nth-child(7)  { animation: popIn 0.5s 0.8s  ease both; }
+.scene.active .op-step:nth-child(9)  { animation: popIn 0.5s 1.0s  ease both; }
+.scene.active .final-tagline         { animation: zoomIn 0.8s 1.3s ease both; }
+
+.big-arrow {
+  font-size: 32px; color: rgba(255,255,255,0.25);
+  animation: arrowPulse 1.2s ease-in-out infinite;
+}
+.scene.active .big-arrow { animation: arrowPulse 1.2s ease-in-out infinite, fadeDown 0.4s 0.4s ease both; }
+@keyframes arrowPulse { 0%,100%{opacity:0.3;} 50%{opacity:0.9;} }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<!-- ========== INTRO ========== -->
+<div class="scene active" id="intro">
+  <div class="tag">DNA DATA STORAGE</div>
+  <div class="main-title">How It Actually Works:<br><span>The 5-Step Pipeline</span></div>
+  <div style="margin-top:14px;font-size:14px;color:rgba(255,255,255,0.35);letter-spacing:3px;font-family:'Orbitron',monospace;">ENCODE → SYNTHESIZE → STORE → RETRIEVE → DECODE</div>
+  <div class="pipeline-flow" style="margin-top:36px;">
+    <div class="pf-step">
+      <div class="pf-circle" style="border-color:#00ffb4;color:#00ffb4;background:rgba(0,255,180,0.07);animation-delay:0s;">🔢</div>
+      <div class="pf-label" style="color:#00ffb4;">ENCODE</div>
+    </div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-step">
+      <div class="pf-circle" style="border-color:#00d4ff;color:#00d4ff;background:rgba(0,212,255,0.07);animation-delay:0.4s;">🔬</div>
+      <div class="pf-label" style="color:#00d4ff;">SYNTHESIZE</div>
+    </div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-step">
+      <div class="pf-circle" style="border-color:#ff6b9d;color:#ff6b9d;background:rgba(255,107,157,0.07);animation-delay:0.8s;">🧪</div>
+      <div class="pf-label" style="color:#ff6b9d;">STORE</div>
+    </div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-step">
+      <div class="pf-circle" style="border-color:#ffd700;color:#ffd700;background:rgba(255,215,0,0.07);animation-delay:1.2s;">🦾</div>
+      <div class="pf-label" style="color:#ffd700;">RETRIEVE</div>
+    </div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-step">
+      <div class="pf-circle" style="border-color:#b464ff;color:#b464ff;background:rgba(180,100,255,0.07);animation-delay:1.6s;">💾</div>
+      <div class="pf-label" style="color:#b464ff;">DECODE</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== STEP 1: ENCODE ========== -->
+<div class="scene" id="scene1">
+  <div class="step-num-bg">01</div>
+  <div class="tag">STEP 1 OF 5</div>
+  <div class="step-title"><span style="color:#00ffb4;">ENCODE</span></div>
+  <div class="step-desc">Convert digital binary data → DNA nucleotide letters</div>
+
+  <div class="encode-wrapper">
+    <!-- INPUT FILE -->
+    <div class="binary-file">
+      <div class="file-icon">📄</div>
+      <div class="file-name">data.txt (binary)</div>
+      <div class="binary-grid">
+        <div class="b-cell">0</div><div class="b-cell">0</div>
+        <div class="b-cell">1</div><div class="b-cell">1</div>
+        <div class="b-cell">0</div><div class="b-cell">1</div>
+        <div class="b-cell">1</div><div class="b-cell">0</div>
+        <div class="b-cell">1</div><div class="b-cell">0</div>
+        <div class="b-cell">0</div><div class="b-cell">1</div>
+        <div class="b-cell">0</div><div class="b-cell">0</div>
+        <div class="b-cell">1</div><div class="b-cell">1</div>
+      </div>
+    </div>
+
+    <div class="big-arrow">⟹</div>
+
+    <!-- MAPPING TABLE -->
+    <div class="mapping-table">
+      <table>
+        <tr><th>BINARY</th><th></th><th>NUCLEOTIDE</th><th>NAME</th></tr>
+        <tr class="row-A">
+          <td><span class="binary-val" style="color:#00ffb4;">00</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="nuc-val nuc-A">A</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Adenine</td>
+        </tr>
+        <tr class="row-T">
+          <td><span class="binary-val" style="color:#00d4ff;">01</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="nuc-val nuc-T">T</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Thymine</td>
+        </tr>
+        <tr class="row-G">
+          <td><span class="binary-val" style="color:#ff6b9d;">10</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="nuc-val nuc-G">G</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Guanine</td>
+        </tr>
+        <tr class="row-C">
+          <td><span class="binary-val" style="color:#ffd700;">11</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="nuc-val nuc-C">C</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Cytosine</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="big-arrow">⟹</div>
+
+    <!-- OUTPUT SEQUENCE -->
+    <div class="encoded-output">
+      <div class="out-label">DNA SEQUENCE OUTPUT</div>
+      <div class="dna-sequence">
+        <span class="seq-nuc nuc-A" style="background:rgba(0,255,180,0.08);border:1px solid rgba(0,255,180,0.3);">A</span>
+        <span class="seq-nuc nuc-T" style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.3);">T</span>
+        <span class="seq-nuc nuc-G" style="background:rgba(255,107,157,0.08);border:1px solid rgba(255,107,157,0.3);">G</span>
+        <span class="seq-nuc nuc-C" style="background:rgba(255,215,0,0.08);border:1px solid rgba(255,215,0,0.3);">C</span>
+        <span class="seq-nuc nuc-G" style="background:rgba(255,107,157,0.08);border:1px solid rgba(255,107,157,0.3);">G</span>
+        <span class="seq-nuc nuc-A" style="background:rgba(0,255,180,0.08);border:1px solid rgba(0,255,180,0.3);">A</span>
+        <span class="seq-nuc nuc-T" style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.3);">T</span>
+        <span class="seq-nuc nuc-C" style="background:rgba(255,215,0,0.08);border:1px solid rgba(255,215,0,0.3);">C</span>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:rgba(255,255,255,0.3);font-family:'Share Tech Mono',monospace;">
+        00→A  01→T  10→G  11→C
+      </div>
+    </div>
+  </div>
+
+  <div class="note-box">
+    💡 Every 2 bits of binary data maps to 1 nucleotide letter. So "00" = A, "01" = T, "10" = G, "11" = C. This is how digital files are translated into DNA language.
+  </div>
+</div>
+
+<!-- ========== STEP 2: SYNTHESIZE ========== -->
+<div class="scene" id="scene2">
+  <div class="step-num-bg">02</div>
+  <div class="tag">STEP 2 OF 5</div>
+  <div class="step-title"><span style="color:#00d4ff;">SYNTHESIZE</span></div>
+  <div class="step-desc">Physically build real DNA strands using the encoded sequence</div>
+
+  <div class="synth-wrapper">
+    <!-- Input sequence -->
+    <div style="text-align:center;">
+      <div style="font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;margin-bottom:12px;">INPUT SEQUENCE</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="synth-nuc-block">
+          <div class="snb nuc-A" style="border-color:rgba(0,255,180,0.4);background:rgba(0,255,180,0.07);">A</div>
+          <div class="snb nuc-T" style="border-color:rgba(0,212,255,0.4);background:rgba(0,212,255,0.07);">T</div>
+          <div class="snb nuc-G" style="border-color:rgba(255,107,157,0.4);background:rgba(255,107,157,0.07);">G</div>
+          <div class="snb nuc-C" style="border-color:rgba(255,215,0,0.4);background:rgba(255,215,0,0.07);">C</div>
+        </div>
+        <div class="synth-nuc-block">
+          <div class="snb nuc-G" style="border-color:rgba(255,107,157,0.4);background:rgba(255,107,157,0.07);">G</div>
+          <div class="snb nuc-A" style="border-color:rgba(0,255,180,0.4);background:rgba(0,255,180,0.07);">A</div>
+          <div class="snb nuc-T" style="border-color:rgba(0,212,255,0.4);background:rgba(0,212,255,0.07);">T</div>
+          <div class="snb nuc-C" style="border-color:rgba(255,215,0,0.4);background:rgba(255,215,0,0.07);">C</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(0,212,255,0.6);">⟹</div>
+
+    <!-- Synthesizer machine -->
+    <div style="text-align:center;">
+      <div class="synth-machine">
+        <div style="font-size:32px;">⚗️</div>
+        <div style="font-family:'Orbitron',monospace;font-size:9px;color:#00d4ff;letter-spacing:2px;">DNA SYNTHESIZER</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px;">Building strand...</div>
+      </div>
+      <div style="font-family:'Orbitron',monospace;font-size:10px;color:rgba(255,255,255,0.3);letter-spacing:1px;margin-top:8px;">CHEMICAL PROCESS</div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(0,212,255,0.6);">⟹</div>
+
+    <!-- DNA double helix output -->
+    <div style="text-align:center;">
+      <div style="font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;margin-bottom:10px;">DNA STRAND OUTPUT</div>
+      <svg width="110" height="170" viewBox="0 0 110 170">
+        <defs>
+          <filter id="g2"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M18,8 Q92,42 18,84 Q92,126 18,168" stroke="#00ffb4" stroke-width="2.5" fill="none" filter="url(#g2)" stroke-dasharray="300" stroke-dashoffset="300">
+          <animate attributeName="stroke-dashoffset" from="300" to="0" dur="2s" repeatCount="indefinite"/>
+        </path>
+        <path d="M92,8 Q18,42 92,84 Q18,126 92,168" stroke="#00d4ff" stroke-width="2.5" fill="none" filter="url(#g2)" stroke-dasharray="300" stroke-dashoffset="300">
+          <animate attributeName="stroke-dashoffset" from="300" to="0" dur="2s" begin="0.4s" repeatCount="indefinite"/>
+        </path>
+        <!-- base pairs -->
+        <line x1="30" y1="25" x2="80" y2="25" stroke="rgba(0,255,180,0.5)" stroke-width="1.5"/>
+        <line x1="22" y1="52" x2="88" y2="52" stroke="rgba(0,212,255,0.5)" stroke-width="1.5"/>
+        <line x1="30" y1="80" x2="80" y2="80" stroke="rgba(255,107,157,0.5)" stroke-width="1.5"/>
+        <line x1="22" y1="107" x2="88" y2="107" stroke="rgba(255,215,0,0.5)" stroke-width="1.5"/>
+        <line x1="30" y1="135" x2="80" y2="135" stroke="rgba(0,255,180,0.5)" stroke-width="1.5"/>
+        <line x1="22" y1="158" x2="88" y2="158" stroke="rgba(0,212,255,0.5)" stroke-width="1.5"/>
+        <!-- nucleotide labels on strand -->
+        <text x="6" y="29" fill="#00ffb4" font-size="9" font-family="monospace" font-weight="bold">A</text>
+        <text x="84" y="29" fill="#00ffb4" font-size="9" font-family="monospace" font-weight="bold">T</text>
+        <text x="3" y="56" fill="#00d4ff" font-size="9" font-family="monospace" font-weight="bold">T</text>
+        <text x="84" y="56" fill="#00d4ff" font-size="9" font-family="monospace" font-weight="bold">A</text>
+        <text x="6" y="84" fill="#ff6b9d" font-size="9" font-family="monospace" font-weight="bold">G</text>
+        <text x="84" y="84" fill="#ff6b9d" font-size="9" font-family="monospace" font-weight="bold">C</text>
+        <text x="3" y="111" fill="#ffd700" font-size="9" font-family="monospace" font-weight="bold">C</text>
+        <text x="84" y="111" fill="#ffd700" font-size="9" font-family="monospace" font-weight="bold">G</text>
+        <text x="6" y="139" fill="#00ffb4" font-size="9" font-family="monospace" font-weight="bold">A</text>
+        <text x="84" y="139" fill="#00ffb4" font-size="9" font-family="monospace" font-weight="bold">T</text>
+      </svg>
+      <div style="font-size:11px;color:rgba(255,255,255,0.3);font-family:'Orbitron',monospace;letter-spacing:1px;">PHYSICAL DNA</div>
+    </div>
+  </div>
+
+  <div class="note-box" style="border-left-color:#00d4ff;">
+    💡 The encoded sequence is sent to a DNA synthesizer — a chemical machine that physically assembles real DNA molecules by attaching nucleotides one by one, just like nature does.
+  </div>
+</div>
+
+<!-- ========== STEP 3: STORE ========== -->
+<div class="scene" id="scene3">
+  <div class="step-num-bg">03</div>
+  <div class="tag">STEP 3 OF 5</div>
+  <div class="step-title"><span style="color:#ff6b9d;">STORE</span></div>
+  <div class="step-desc">Seal DNA in a vial and preserve in controlled conditions</div>
+
+  <div class="store-wrapper">
+    <!-- VIAL -->
+    <div class="store-vial-area">
+      <div class="vial-cap"></div>
+      <div class="vial-body">
+        <div class="vial-liquid"></div>
+        <div class="vial-dna-strands">A T G<br>C G A<br>T A C</div>
+      </div>
+      <div style="font-family:'Orbitron',monospace;font-size:10px;color:#ff6b9d;letter-spacing:2px;margin-top:8px;">DNA VIAL</div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(255,107,157,0.6);">⟹</div>
+
+    <!-- STORAGE CONDITIONS -->
+    <div class="conditions-box">
+      <div style="font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;margin-bottom:8px;">STORAGE CONDITIONS</div>
+      <div class="cond-row"><span class="cond-icon">🌡️</span><span>Temperature: <strong style="color:#ff6b9d;">−18°C to −80°C</strong></span></div>
+      <div class="cond-row"><span class="cond-icon">💧</span><span>Humidity: <strong style="color:#ff6b9d;">Dry / Vacuum sealed</strong></span></div>
+      <div class="cond-row"><span class="cond-icon">🌑</span><span>Light: <strong style="color:#ff6b9d;">Dark environment</strong></span></div>
+      <div class="cond-row"><span class="cond-icon">⚗️</span><span>Medium: <strong style="color:#ff6b9d;">Silica gel encapsulation</strong></span></div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(255,107,157,0.6);">⟹</div>
+
+    <!-- STATS -->
+    <div class="storage-stats">
+      <div class="stat-card" style="border-color:rgba(255,107,157,0.4);">
+        <div class="s-label">LIFESPAN</div>
+        <div class="s-value" style="color:#ff6b9d;" id="yearCounter">0</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:2px;">YEARS STABLE</div>
+      </div>
+      <div class="stat-card" style="border-color:rgba(0,255,180,0.4);">
+        <div class="s-label">DATA DENSITY</div>
+        <div class="s-value" style="color:#00ffb4;">215 PB</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:2px;">PER GRAM OF DNA</div>
+      </div>
+      <div class="stat-card" style="border-color:rgba(0,212,255,0.4);">
+        <div class="s-label">ENERGY NEEDED</div>
+        <div class="s-value" style="color:#00d4ff;">~0W</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:2px;">TO MAINTAIN</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-box" style="border-left-color:#ff6b9d;">
+    💡 DNA sealed in a dry, cold environment requires NO power to maintain. Unlike hard drives, it doesn't degrade or need refreshing — it stays intact for thousands of years.
+  </div>
+</div>
+
+<!-- ========== STEP 4: RETRIEVE ========== -->
+<div class="scene" id="scene4">
+  <div class="step-num-bg">04</div>
+  <div class="tag">STEP 4 OF 5</div>
+  <div class="step-title"><span style="color:#ffd700;">RETRIEVE</span></div>
+  <div class="step-desc">Extract the DNA vial and sequence it to read the data</div>
+
+  <div class="retrieve-wrapper">
+    <!-- VAULT -->
+    <div class="step-box">
+      <div class="sb-icon" style="border-color:rgba(255,215,0,0.5);">🏛️</div>
+      <div class="sb-label" style="color:#ffd700;">COLD VAULT</div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(255,215,0,0.6);">⟹</div>
+
+    <!-- ROBOTIC ARM -->
+    <div class="step-box">
+      <div class="sb-icon" style="border-color:rgba(255,215,0,0.5);animation-delay:0.4s;">🦾</div>
+      <div class="sb-label" style="color:#ffd700;">ROBOTIC ARM<br>EXTRACTS VIAL</div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(255,215,0,0.6);">⟹</div>
+
+    <!-- SEQUENCER -->
+    <div class="step-box">
+      <div class="sb-icon" style="border-color:rgba(255,215,0,0.5);animation-delay:0.8s;">🔭</div>
+      <div class="sb-label" style="color:#ffd700;">DNA SEQUENCER<br>READS STRAND</div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(255,215,0,0.6);">⟹</div>
+
+    <!-- OUTPUT -->
+    <div style="text-align:center;">
+      <div style="font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;margin-bottom:10px;">SEQUENCE OUTPUT</div>
+      <div class="seq-output">
+        <div class="seq-line"><span class="nuc-A">A</span> <span class="nuc-T">T</span> <span class="nuc-G">G</span> <span class="nuc-C">C</span></div>
+        <div class="seq-line" style="animation-delay:0.3s;"><span class="nuc-G">G</span> <span class="nuc-A">A</span> <span class="nuc-T">T</span> <span class="nuc-C">C</span></div>
+        <div class="seq-line" style="animation-delay:0.6s;"><span class="nuc-T">T</span> <span class="nuc-A">A</span> <span class="nuc-C">C</span> <span class="nuc-G">G</span></div>
+        <div class="seq-line" style="animation-delay:0.9s;"><span class="nuc-C">C</span> <span class="nuc-G">G</span> <span class="nuc-A">A</span> <span class="nuc-T">T</span></div>
+      </div>
+      <div style="font-family:'Orbitron',monospace;font-size:10px;color:rgba(255,255,255,0.3);letter-spacing:1px;margin-top:8px;">RAW DNA SEQUENCE</div>
+    </div>
+  </div>
+
+  <div class="note-box" style="border-left-color:#ffd700;">
+    💡 A DNA sequencer reads the strand base by base and outputs the exact sequence of A, T, G, C letters — which is then fed into a computer for decoding back to binary.
+  </div>
+</div>
+
+<!-- ========== STEP 5: DECODE ========== -->
+<div class="scene" id="scene5">
+  <div class="step-num-bg">05</div>
+  <div class="tag">STEP 5 OF 5</div>
+  <div class="step-title"><span style="color:#b464ff;">DECODE</span></div>
+  <div class="step-desc">Convert nucleotide letters back to binary → restore original file</div>
+
+  <div class="decode-wrapper">
+    <!-- DNA INPUT -->
+    <div style="text-align:center;">
+      <div style="font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;margin-bottom:10px;">DNA SEQUENCE IN</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;gap:6px;">
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-A">A</span>
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-T">T</span>
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-G">G</span>
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-C">C</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-G">G</span>
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-A">A</span>
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-T">T</span>
+          <span style="font-family:'Orbitron',monospace;font-size:16px;font-weight:700;" class="nuc-C">C</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(180,100,255,0.6);">⟹</div>
+
+    <!-- DECODE TABLE -->
+    <div class="decode-table">
+      <table>
+        <tr><th>NUCLEOTIDE</th><th></th><th>BINARY</th><th>NAME</th></tr>
+        <tr class="row-A">
+          <td><span class="nuc-val nuc-A">A</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="binary-val" style="color:#00ffb4;">00</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Adenine</td>
+        </tr>
+        <tr class="row-T">
+          <td><span class="nuc-val nuc-T">T</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="binary-val" style="color:#00d4ff;">01</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Thymine</td>
+        </tr>
+        <tr class="row-G">
+          <td><span class="nuc-val nuc-G">G</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="binary-val" style="color:#ff6b9d;">10</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Guanine</td>
+        </tr>
+        <tr class="row-C">
+          <td><span class="nuc-val nuc-C">C</span></td>
+          <td class="arrow-cell">→</td>
+          <td><span class="binary-val" style="color:#ffd700;">11</span></td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.4);">Cytosine</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(180,100,255,0.6);">⟹</div>
+
+    <!-- BINARY OUTPUT -->
+    <div style="text-align:center;">
+      <div style="font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;margin-bottom:10px;">BINARY OUTPUT</div>
+      <div style="background:rgba(10,20,40,0.8);border:1px solid rgba(180,100,255,0.3);border-radius:10px;padding:14px;">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:14px;color:#b464ff;letter-spacing:4px;line-height:2;">
+          00 01 10 11<br>10 00 01 11
+        </div>
+      </div>
+    </div>
+
+    <div class="big-arrow" style="color:rgba(180,100,255,0.6);">⟹</div>
+
+    <!-- RESTORED FILES -->
+    <div class="file-output">
+      <div style="font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:2px;margin-bottom:6px;">RESTORED FILES</div>
+      <div class="file-card">
+        <div class="fc-icon">🖼️</div>
+        <div class="fc-info"><div class="fc-name">photo.jpg</div><div class="fc-status">✓ 100% INTACT</div></div>
+      </div>
+      <div class="file-card" style="animation-delay:0.4s;">
+        <div class="fc-icon">🎬</div>
+        <div class="fc-info"><div class="fc-name">video.mp4</div><div class="fc-status">✓ 100% INTACT</div></div>
+      </div>
+      <div class="file-card" style="animation-delay:0.8s;">
+        <div class="fc-icon">📄</div>
+        <div class="fc-info"><div class="fc-name">data.txt</div><div class="fc-status">✓ 100% INTACT</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-box" style="border-left-color:#b464ff;">
+    💡 The reverse mapping: A→00, T→01, G→10, C→11 converts the DNA sequence back to binary. The binary is reassembled into the original file — perfectly restored with zero data loss.
+  </div>
+</div>
+
+<!-- ========== OUTRO ========== -->
+<div class="scene" id="outro">
+  <div class="tag">THE COMPLETE PIPELINE</div>
+  <div class="outro-pipeline">
+    <div class="op-step">
+      <div class="op-circle" style="border-color:#00ffb4;color:#00ffb4;background:rgba(0,255,180,0.07);">🔢</div>
+      <div class="op-label" style="color:#00ffb4;">ENCODE</div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px;text-align:center;">Binary<br>→ A,T,G,C</div>
+    </div>
+    <div class="op-arrow">→</div>
+    <div class="op-step">
+      <div class="op-circle" style="border-color:#00d4ff;color:#00d4ff;background:rgba(0,212,255,0.07);animation-delay:0.4s;">🔬</div>
+      <div class="op-label" style="color:#00d4ff;">SYNTHESIZE</div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px;text-align:center;">Build real<br>DNA strand</div>
+    </div>
+    <div class="op-arrow">→</div>
+    <div class="op-step">
+      <div class="op-circle" style="border-color:#ff6b9d;color:#ff6b9d;background:rgba(255,107,157,0.07);animation-delay:0.8s;">🧪</div>
+      <div class="op-label" style="color:#ff6b9d;">STORE</div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px;text-align:center;">Seal vial<br>10,000+ yrs</div>
+    </div>
+    <div class="op-arrow">→</div>
+    <div class="op-step">
+      <div class="op-circle" style="border-color:#ffd700;color:#ffd700;background:rgba(255,215,0,0.07);animation-delay:1.2s;">🦾</div>
+      <div class="op-label" style="color:#ffd700;">RETRIEVE</div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px;text-align:center;">Extract &<br>sequence DNA</div>
+    </div>
+    <div class="op-arrow">→</div>
+    <div class="op-step">
+      <div class="op-circle" style="border-color:#b464ff;color:#b464ff;background:rgba(180,100,255,0.07);animation-delay:1.6s;">💾</div>
+      <div class="op-label" style="color:#b464ff;">DECODE</div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px;text-align:center;">A,T,G,C<br>→ Binary</div>
+    </div>
+  </div>
+  <div class="final-tagline">Write Once.<br>Read Forever.</div>
+  <div style="margin-top:18px;font-size:12px;color:rgba(255,255,255,0.25);letter-spacing:4px;font-family:'Orbitron',monospace;">DNA DATA STORAGE PIPELINE</div>
+</div>
+
+<!-- UI CONTROLS -->
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+<div class="nav-dots" id="navDots"></div>
+<button class="nav-btn" id="prevBtn" onclick="prevScene()">← PREV</button>
+<button class="nav-btn" id="nextBtn" onclick="nextScene()">NEXT →</button>
+
+<script>
+const scenes = ['intro','scene1','scene2','scene3','scene4','scene5','outro'];
+let current = 0;
+
+// Build nav dots
+const dotsEl = document.getElementById('navDots');
+scenes.forEach((s,i)=>{
+  const d = document.createElement('div');
+  d.className='dot'+(i===0?' active':'');
+  d.onclick=()=>goTo(i);
+  dotsEl.appendChild(d);
+});
+
+function goTo(i){
+  document.getElementById(scenes[current]).classList.remove('active');
+  current=i;
+  document.getElementById(scenes[current]).classList.add('active');
+  updateUI();
+  if(scenes[current]==='scene3') startYearCounter();
+}
+function nextScene(){ if(current<scenes.length-1) goTo(current+1); else goTo(0); }
+function prevScene(){ if(current>0) goTo(current-1); }
+
+function updateUI(){
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===current));
+  document.getElementById('progressBar').style.width=(current/(scenes.length-1)*100)+'%';
+  document.getElementById('prevBtn').style.opacity = current===0?'0.3':'1';
+  document.getElementById('nextBtn').textContent = current===scenes.length-1?'↺ RESTART':'NEXT →';
+}
+
+function startYearCounter(){
+  const el = document.getElementById('yearCounter');
+  el.textContent='0';
+  let y=0;
+  const t=setInterval(()=>{
+    y+=200; el.textContent=y.toLocaleString();
+    if(y>=10000){clearInterval(t); el.textContent='10,000+';}
+  },80);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ') nextScene();
+  if(e.key==='ArrowLeft') prevScene();
+});
+
+updateUI();
+
+// Particle background
+const canvas=document.getElementById('bg');
+const ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+const pts=Array.from({length:50},()=>({
+  x:Math.random()*canvas.width, y:Math.random()*canvas.height,
+  r:Math.random()*1.2+0.3,
+  vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+  a:Math.random()*.3+.05
+}));
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  pts.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0)p.x=canvas.width; if(p.x>canvas.width)p.x=0;
+    if(p.y<0)p.y=canvas.height; if(p.y>canvas.height)p.y=0;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(0,255,180,${p.a})`; ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+window.addEventListener('resize',()=>{ canvas.width=window.innerWidth; canvas.height=window.innerHeight; });
+</script>
+</body>
+</html>
